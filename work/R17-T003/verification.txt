@@ -1,0 +1,89 @@
+R17-T003 Fresh-Process Verification Log
+============================================================
+Scope: Local deterministic simulation/mock (keyword router + mock handlers; Python stdlib only).
+
+## 1. Tool Versions & Platform
+$ python3 --version
+exit_code: 0
+Python 3.15.2
+$ git --version
+exit_code: 0
+git version 2.54.0 (Apple Git-157)
+platform.platform(): macOS-27.2.1-arm64-arm-64bit-Mach-O
+
+## 2. Inputs & Expected vs. Actual Results
+- 'help reset my password': expected=('support', 'rule_support', False) | actual=('support', 'rule_support', False) matched_rules=('rule_support',)
+- 'calculate 12 * 4': expected=('calculator', 'rule_calculator', False) | actual=('calculator', 'rule_calculator', False) matched_rules=('rule_calculator',)
+- 'check weather today': expected=('fallback', 'rule_fallback', False) | actual=('fallback', 'rule_fallback', False) matched_rules=()
+- 'help calculate 12 * 4': expected=('support', 'rule_support', True) | actual=('support', 'rule_support', True) matched_rules=('rule_support', 'rule_calculator')
+- 'CALCULATE! help?': expected=('support', 'rule_support', True) | actual=('support', 'rule_support', True) matched_rules=('rule_support', 'rule_calculator')
+- '   ': expected=('fallback', 'rule_fallback', False) | actual=('fallback', 'rule_fallback', False) matched_rules=()
+- Boundary '': expected=('fallback', 'rule_fallback', False) | actual=('fallback', 'rule_fallback', False)
+- Boundary '?!.': expected=('fallback', 'rule_fallback', False) | actual=('fallback', 'rule_fallback', False)
+- Boundary 'helpful': expected=('fallback', 'rule_fallback', False) | actual=('fallback', 'rule_fallback', False)
+- Invalid None: expected=TypeError | actual=TypeError(Request must be a str.)
+- Invalid 123: expected=TypeError | actual=TypeError(Request must be a str.)
+- Expected-table comparison: expected=6/6 matches | actual=6/6 matches
+
+## 3. Fresh-Process Passing Runs
+$ python3 03-agentic-design-patterns/applied-labs/r17-t003/example.py
+exit_code: 0
+--- stdout ---
+R17-T003 Local Deterministic Simulation/Mock (keyword router + mock handlers; stdlib only)
+[route] request='help reset my password' handler='support' chosen_rule='rule_support' matched_rules=('rule_support',) ambiguous=False response='[mock support] handled: help reset my password'
+[route] request='calculate 12 * 4' handler='calculator' chosen_rule='rule_calculator' matched_rules=('rule_calculator',) ambiguous=False response='[mock calculator] handled: calculate 12 * 4'
+[route] request='check weather today' handler='fallback' chosen_rule='rule_fallback' matched_rules=() ambiguous=False response='[mock fallback] handled: check weather today'
+[route] request='help calculate 12 * 4' handler='support' chosen_rule='rule_support' matched_rules=('rule_support', 'rule_calculator') ambiguous=True response='[mock support] handled: help calculate 12 * 4'
+[route] request='CALCULATE! help?' handler='support' chosen_rule='rule_support' matched_rules=('rule_support', 'rule_calculator') ambiguous=True response='[mock support] handled: CALCULATE! help?'
+[route] request='   ' handler='fallback' chosen_rule='rule_fallback' matched_rules=() ambiguous=False response='[mock fallback] handled:    '
+[expected_table_comparison] 6/6 exact matches
+  [MATCH] request='help reset my password' expected=('support', 'rule_support', False) actual=('support', 'rule_support', False)
+  [MATCH] request='calculate 12 * 4' expected=('calculator', 'rule_calculator', False) actual=('calculator', 'rule_calculator', False)
+  [MATCH] request='check weather today' expected=('fallback', 'rule_fallback', False) actual=('fallback', 'rule_fallback', False)
+  [MATCH] request='help calculate 12 * 4' expected=('support', 'rule_support', True) actual=('support', 'rule_support', True)
+  [MATCH] request='CALCULATE! help?' expected=('support', 'rule_support', True) actual=('support', 'rule_support', True)
+  [MATCH] request='   ' expected=('fallback', 'rule_fallback', False) actual=('fallback', 'rule_fallback', False)
+--- stderr ---
+(empty)
+
+$ python3 -m unittest discover -s 03-agentic-design-patterns/applied-labs/r17-t003 -p test_*.py -v
+exit_code: 0
+--- stdout ---
+(empty)
+--- stderr ---
+test_ambiguous_intent_priority_and_audit_log (test_example.TestIntentRouterSimulation.test_ambiguous_intent_priority_and_audit_log) ... ok
+test_boundary_cases (test_example.TestIntentRouterSimulation.test_boundary_cases) ... ok
+test_cli_fresh_process (test_example.TestIntentRouterSimulation.test_cli_fresh_process) ... ok
+test_direct_intent_routing (test_example.TestIntentRouterSimulation.test_direct_intent_routing) ... ok
+test_expected_table_comparison (test_example.TestIntentRouterSimulation.test_expected_table_comparison) ... ok
+test_invalid_inputs_raise_type_error (test_example.TestIntentRouterSimulation.test_invalid_inputs_raise_type_error) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 0.082s
+
+OK
+
+$ python3 03-agentic-design-patterns/applied-labs/r17-t003/check_applied.py
+exit_code: 0
+--- stdout ---
+[PASS] direct route: help -> support (rule_support)
+[PASS] direct route: calculate -> calculator (rule_calculator)
+[PASS] fallback route: unknown -> fallback (rule_fallback)
+[PASS] ambiguous priority + audit log: chosen_rule='rule_support', matched_rules=('rule_support', 'rule_calculator')
+[PASS] expected-result table parity: 6/6 exact matches
+--- stderr ---
+(empty)
+
+## 4. Deliberate Failure Proof
+Command: python3 -c "import sys; sys.path.insert(0, '03-agentic-design-patterns/applied-labs/r17-t003'); from example import route_request; rec = route_request('help calculate 12 * 4'); assert rec.handler == 'calculator', f"expected 'calculator', got {rec.handler!r}""
+Wrong expected value: 'calculator'
+Actual value: 'support'
+exit_code: 1
+--- stdout ---
+(empty)
+--- stderr (AssertionError traceback) ---
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import sys; sys.path.insert(0, '03-agentic-design-patterns/applied-labs/r17-t003'); from example import route_request; rec = route_request('help calculate 12 * 4'); assert rec.handler == 'calculator', f"expected 'calculator', got {rec.handler!r}"
+                                                                                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: expected 'calculator', got 'support'
