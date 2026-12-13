@@ -109,3 +109,30 @@ Join the [Microsoft Foundry Discord](https://discord.com/invite/ATgtXmAS5D) to m
 ## Next Lesson
 
 [Tool Use Design Pattern](../04-tool-use/README.md)
+
+---
+
+## Applied Lab R17-T003
+
+> **Simulation / Mock Notice:** This applied lab is a **local deterministic simulation/mock** (a priority keyword router + in-memory mock handlers) built with the Python standard library only. No LLM classifier, cloud API, external service, or GPU is used.
+
+Explore priority routing rules, ambiguity resolution with an audit log, component boundaries, and expected-table parity in [`applied-labs/r17-t003/README.md`](./applied-labs/r17-t003/README.md).
+
+### Fixture (`EXPECTED_RESULT_TABLE`) & Expected Outputs
+
+- `"help reset my password"` -> `('support', 'rule_support', False)`
+- `"calculate 12 * 4"` -> `('calculator', 'rule_calculator', False)`
+- `"check weather today"` -> `('fallback', 'rule_fallback', False)`
+- `"help calculate 12 * 4"` -> `('support', 'rule_support', True)` (`matched_rules=('rule_support', 'rule_calculator')`)
+- `"CALCULATE! help?"` -> `('support', 'rule_support', True)` (`matched_rules=('rule_support', 'rule_calculator')`)
+- `"   "` -> `('fallback', 'rule_fallback', False)`
+
+### Invocation Commands (from repository root)
+
+```bash
+python3 03-agentic-design-patterns/applied-labs/r17-t003/example.py
+python3 -m unittest discover -s 03-agentic-design-patterns/applied-labs/r17-t003 -p "test_*.py" -v
+python3 03-agentic-design-patterns/applied-labs/r17-t003/check_applied.py
+```
+
+Expected summary from `example.py`: `[expected_table_comparison] 6/6 exact matches` (exit code `0`).
